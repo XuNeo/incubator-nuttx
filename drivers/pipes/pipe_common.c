@@ -408,13 +408,14 @@ int pipecommon_close(FAR struct file *filep)
             }
         }
     }
+  else if (PIPE_IS_UNLINKED(dev->d_flags))
+    {
+      /* Only a linked FIFO can be reopened to read buffered data. */
 
-  /* What is the buffer management policy?  Do we free the buffer when the
-   * last client closes the pipe policy 0, or when the buffer becomes empty.
-   * In the latter case, the buffer data will remain valid and can be
-   * obtained when the pipe is re-opened.
-   */
-
+      rspin_unlock_irqrestore_nopreempt(&dev->d_bflock, flags);
+      pipecommon_freedev(dev);
+      return OK;
+    }
   else if (PIPE_IS_POLICY_0(dev->d_flags) ||
            circbuf_is_empty(&dev->d_buffer))
     {
@@ -426,17 +427,6 @@ int pipecommon_close(FAR struct file *filep)
 
       dev->d_nwriters = 0;
       dev->d_nreaders = 0;
-
-      /* If, in addition, we have been unlinked, then also need to free the
-       * device structure as well to prevent a memory leak.
-       */
-
-      if (PIPE_IS_UNLINKED(dev->d_flags))
-        {
-          rspin_unlock_irqrestore_nopreempt(&dev->d_bflock, flags);
-          pipecommon_freedev(dev);
-          return OK;
-        }
     }
 
   rspin_unlock_irqrestore_nopreempt(&dev->d_bflock, flags);
