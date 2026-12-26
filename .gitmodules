@@ -1,0 +1,8 @@
+[submodule "fs/littlefs/littlefs"]
+	path = fs/littlefs/littlefs
+	url = https://github.com/XuNeo/littlefs.git
+	branch = admx3652
+[submodule "drivers/segger/RTT"]
+	path = drivers/segger/RTT
+	url = https://github.com/XuNeo/RTT.git
+	branch = admx3652
