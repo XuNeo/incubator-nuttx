@@ -59,6 +59,18 @@
 #define FLASH_OPTKEY2              0x4c5d6e7f
 #define FLASH_ERASEDVALUE          0xffu
 
+/* STM32_FLASH_PAGESIZE describes an erase block.  F1 programs half-words.
+ * Keep the existing F3 read/write geometry.
+ */
+
+#ifdef CONFIG_STM32_STM32F10XX
+#  define FLASH_PROG_SIZE          2
+#else
+#  define FLASH_PROG_SIZE          STM32_FLASH_PAGESIZE
+#endif
+
+#define FLASH_PROG_PAGES           (STM32_FLASH_SIZE / FLASH_PROG_SIZE)
+
 #if defined(STM32_FLASH_DUAL_BANK)
 /* Bank 0 is 512Kb; Bank 1 is up to 512Kb */
 
@@ -99,6 +111,21 @@ static void flash_unlock(uintptr_t base)
 static void flash_lock(uintptr_t base)
 {
   modifyreg32(base + STM32_FLASH_CR_OFFSET, 0, FLASH_CR_LOCK);
+}
+
+static ssize_t flash_israngeerased(size_t addr, size_t count)
+{
+  size_t bwritten = 0;
+
+  for (; count; count--, addr++)
+    {
+      if (getreg8(addr) != FLASH_ERASEDVALUE)
+        {
+          bwritten++;
+        }
+    }
+
+  return bwritten;
 }
 
 /****************************************************************************
@@ -145,7 +172,7 @@ int stm32_flash_lock(void)
 
 size_t up_progmem_pagesize(size_t page)
 {
-  return STM32_FLASH_PAGESIZE;
+  return FLASH_PROG_SIZE;
 }
 
 size_t up_progmem_erasesize(size_t block)
@@ -165,17 +192,17 @@ ssize_t up_progmem_getpage(size_t addr)
       return -EFAULT;
     }
 
-  return addr / STM32_FLASH_PAGESIZE;
+  return addr / FLASH_PROG_SIZE;
 }
 
 size_t up_progmem_getaddress(size_t page)
 {
-  if (page >= STM32_FLASH_NPAGES)
+  if (page >= FLASH_PROG_PAGES)
     {
       return SIZE_MAX;
     }
 
-  return page * STM32_FLASH_PAGESIZE + STM32_FLASH_BASE;
+  return page * FLASH_PROG_SIZE + STM32_FLASH_BASE;
 }
 
 size_t up_progmem_neraseblocks(void)
@@ -185,36 +212,19 @@ size_t up_progmem_neraseblocks(void)
 
 bool up_progmem_isuniform(void)
 {
-#ifdef STM32_FLASH_PAGESIZE
-  return true;
-#else
-  return false;
-#endif
+  return FLASH_PROG_SIZE == STM32_FLASH_PAGESIZE;
 }
 
 ssize_t up_progmem_ispageerased(size_t page)
 {
-  size_t addr;
-  size_t count;
-  size_t bwritten = 0;
+  size_t addr = up_progmem_getaddress(page);
 
-  if (page >= STM32_FLASH_NPAGES)
+  if (addr == SIZE_MAX)
     {
       return -EFAULT;
     }
 
-  /* Verify */
-
-  for (addr = up_progmem_getaddress(page), count = up_progmem_pagesize(page);
-       count; count--, addr++)
-    {
-      if (getreg8(addr) != FLASH_ERASEDVALUE)
-        {
-          bwritten++;
-        }
-    }
-
-  return bwritten;
+  return flash_israngeerased(addr, FLASH_PROG_SIZE);
 }
 
 ssize_t up_progmem_eraseblock(size_t block)
@@ -261,7 +271,7 @@ ssize_t up_progmem_eraseblock(size_t block)
 
   /* Must be valid - page index checked above */
 
-  page_address = up_progmem_getaddress(block);
+  page_address = STM32_FLASH_BASE + block * STM32_FLASH_PAGESIZE;
   putreg32(page_address, base + STM32_FLASH_AR_OFFSET);
 
   modifyreg32(base + STM32_FLASH_CR_OFFSET, 0, FLASH_CR_STRT);
@@ -276,7 +286,7 @@ ssize_t up_progmem_eraseblock(size_t block)
 
   /* Verify */
 
-  if (up_progmem_ispageerased(block) == 0)
+  if (flash_israngeerased(page_address, STM32_FLASH_PAGESIZE) == 0)
     {
       return up_progmem_erasesize(block); /* success */
     }
