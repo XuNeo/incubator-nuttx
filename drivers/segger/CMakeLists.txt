@@ -20,7 +20,13 @@
 #
 # ##############################################################################
 
-if(CONFIG_SEGGER_RTT OR CONFIG_SEGGER_SYSVIEW)
+# Use the standalone RTT sources when SystemView is not needed.
+if(CONFIG_SEGGER_RTT
+   AND NOT CONFIG_SEGGER_SYSVIEW
+   AND EXISTS ${CMAKE_CURRENT_LIST_DIR}/RTT/RTT/SEGGER_RTT.c)
+  set(RTT_DIR RTT/RTT)
+elseif(CONFIG_SEGGER_RTT OR CONFIG_SEGGER_SYSVIEW)
+  set(RTT_DIR SystemView/SEGGER)
   if(NOT EXISTS ${CMAKE_CURRENT_LIST_DIR}/SystemView)
 
     FetchContent_Declare(
@@ -48,7 +54,7 @@ if(CONFIG_SEGGER_RTT)
 
   target_sources(RTT PRIVATE segger.c)
 
-  set(RTT_SRCS SystemView/SEGGER/SEGGER_RTT.c)
+  set(RTT_SRCS ${RTT_DIR}/SEGGER_RTT.c)
 
   if(CONFIG_SEGGER_RTT_SECTION)
     target_compile_options(
@@ -62,7 +68,7 @@ if(CONFIG_SEGGER_RTT)
   endif()
 
   if(CONFIG_ARCH_ARMV7M)
-    list(APPEND RTT_SRCS SystemView/SEGGER/SEGGER_RTT_ASM_ARMv7M.S)
+    list(APPEND RTT_SRCS ${RTT_DIR}/SEGGER_RTT_ASM_ARMv7M.S)
   endif()
 
   if(CONFIG_STREAM_RTT)
@@ -83,7 +89,7 @@ if(CONFIG_SEGGER_RTT)
 
   target_compile_options(RTT PRIVATE -Wno-shadow -Wno-pointer-to-int-cast)
   target_sources(RTT PRIVATE ${RTT_SRCS})
-  target_include_directories(RTT PRIVATE config SystemView/SEGGER)
+  target_include_directories(RTT PRIVATE config ${RTT_DIR})
 endif()
 
 if(CONFIG_SEGGER_SYSVIEW)
@@ -95,6 +101,6 @@ if(CONFIG_SEGGER_SYSVIEW)
                                     SystemView/SEGGER/SEGGER_SYSVIEW.c)
 
   target_include_directories(SystemView PRIVATE ${NUTTX_DIR}/sched config
-                                                RTT/RTT SystemView/SEGGER)
+                                                SystemView/SEGGER)
 
 endif()
