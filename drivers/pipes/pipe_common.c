@@ -427,7 +427,6 @@ int pipecommon_close(FAR struct file *filep)
       dev->d_nwriters = 0;
       dev->d_nreaders = 0;
 
-#ifndef CONFIG_DISABLE_PSEUDOFS_OPERATIONS
       /* If, in addition, we have been unlinked, then also need to free the
        * device structure as well to prevent a memory leak.
        */
@@ -438,7 +437,6 @@ int pipecommon_close(FAR struct file *filep)
           pipecommon_freedev(dev);
           return OK;
         }
-#endif
     }
 
   rspin_unlock_irqrestore_nopreempt(&dev->d_bflock, flags);
