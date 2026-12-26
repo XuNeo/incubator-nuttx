@@ -562,6 +562,16 @@ config MCP48XX_SPI_FREQUENCY
 	default 4000000
 	depends on MCP48XX
 
+config DAC_AD5121
+	bool "AD5121 SPI digital potentiometer"
+	select SPI
+
+config AD5121_SPI_FREQUENCY
+	int "AD5121 SPI frequency"
+	range 0 33000000
+	default 10000000
+	depends on DAC_AD5121
+
 endif # DAC
 
 config POT

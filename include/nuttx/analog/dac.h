@@ -282,6 +282,11 @@ FAR struct dac_dev_s *mcp47x6_initialize(FAR struct i2c_master_s *i2c,
 FAR struct dac_dev_s *mcp48xx_initialize(FAR struct spi_dev_s *spi,
                                          uint32_t spidev);
 
+#ifdef CONFIG_DAC_AD5121
+FAR struct dac_dev_s *ad5121_initialize(FAR struct spi_dev_s *spi,
+                                       unsigned int devno);
+#endif
+
 #if defined(__cplusplus)
 }
 #endif

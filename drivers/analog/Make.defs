@@ -32,6 +32,10 @@ CSRCS += dac.c
 
 # Include DAC device drivers
 
+ifeq ($(CONFIG_DAC_AD5121),y)
+  CSRCS += ad5121.c
+endif
+
 ifeq ($(CONFIG_DAC_AD5410),y)
   CSRCS += ad5410.c
 endif

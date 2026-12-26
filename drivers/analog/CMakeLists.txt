@@ -28,6 +28,10 @@ if(CONFIG_DAC)
 
   # Include DAC device drivers
 
+  if(CONFIG_DAC_AD5121)
+    list(APPEND SRCS ad5121.c)
+  endif()
+
   if(CONFIG_DAC_AD5410)
     list(APPEND SRCS ad5410.c)
   endif()
