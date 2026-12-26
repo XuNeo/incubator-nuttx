@@ -1452,7 +1452,7 @@ static inline void up_setusartint(struct up_dev_s *priv, uint16_t ie)
  * Name: up_restoreusartint
  ****************************************************************************/
 
-static void up_restoreusartint(struct up_dev_s *priv, uint16_t ie)
+static inline void up_restoreusartint(struct up_dev_s *priv, uint16_t ie)
 {
   irqstate_t flags;
 
@@ -2297,6 +2297,7 @@ static void up_dma_shutdown(struct uart_dev_s *dev)
   if (priv->txdma_channel != INVALID_SERIAL_DMA_CHANNEL)
     {
       stm32_dmastop(priv->txdma);
+      priv->dev.dmatx.length = 0;
 
       /* Release the TX DMA channel */
 
@@ -3208,6 +3209,16 @@ static void up_dma_txcallback(DMA_HANDLE handle, uint8_t status, void *arg)
   /* Adjust the pointers */
 
   uart_xmitchars_done(&priv->dev);
+
+  /* A writer may have appended data while this transfer was running.
+   * TX interrupts are disabled in DMA mode, so a full ring would never
+   * become writable again without starting the next transfer here.
+   */
+
+  if (status & DMA_ISR_TCIF_BIT)
+    {
+      uart_xmitchars_dma(&priv->dev);
+    }
 }
 #endif
 
@@ -3222,11 +3233,11 @@ static void up_dma_txcallback(DMA_HANDLE handle, uint8_t status, void *arg)
 #ifdef SERIAL_HAVE_TXDMA
 static void up_dma_txavailable(struct uart_dev_s *dev)
 {
-  struct up_dev_s *priv = (struct up_dev_s *)dev->priv;
+  /* DMA can report zero residual before its completion interrupt
+   * advances the tail.  Keep the transfer owned until then.
+   */
 
-  /* Only send when the DMA is idle */
-
-  if (stm32_dmaresidual(priv->txdma) == 0)
+  if (dev->dmatx.length == 0)
     {
       uart_xmitchars_dma(dev);
     }
