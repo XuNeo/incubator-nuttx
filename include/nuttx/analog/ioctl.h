@@ -190,6 +190,9 @@
 #define AN_RZV2H_FIRST    (AN_RM57_FIRST + AN_RM57_NCMDS)
 #define AN_RZV2H_NCMDS    1
 
+#define AN_AD7175_FIRST   (AN_RZV2H_FIRST + AN_RZV2H_NCMDS)
+#define AN_AD7175_NCMDS   6
+
 /****************************************************************************
  * Public Function Prototypes
  ****************************************************************************/

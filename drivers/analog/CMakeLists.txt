@@ -96,6 +96,10 @@ if(CONFIG_ADC)
 
   # Include ADC device drivers
 
+  if(CONFIG_ADC_AD7175)
+    list(APPEND SRCS ad7175.c)
+  endif()
+
   if(CONFIG_ADC_ADS1242)
     list(APPEND SRCS ads1242.c)
   endif()

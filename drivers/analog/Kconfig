@@ -398,6 +398,63 @@ config ADC_ADS1115_LO_THRESH
 
 endif # ADC_ADS1115
 
+config ADC_AD7175
+	bool "ADI AD7175-2 support"
+	default n
+	select SPI
+	---help---
+		Enable driver support for the ADI 24-Bit SPI powered ADC,
+		now only AD7175-2 is supported.
+
+if ADC_AD7175
+
+config AD7175_SPIFREQ
+	int  "ADI AD7175 SPI frequency"
+	default 1000000
+	range 0 20000000
+	---help---
+		ADI AD7175 SPI clock frequency, max: 20MHz
+
+config AD7175_NO_STARTUP_CONV
+	bool "Do not start conversion when opening ADC device"
+	default n
+	---help---
+		Do not start conversion when opening ADC device.
+
+config AD7175_EXTERNAL_REF
+	bool "Default to use external reference instead of internal one"
+	default n
+	---help---
+		Default to use external reference instead of internal one.
+
+choice
+	prompt "AD7175 Clock Selection"
+	default AD7175_INTERNAL_CLOCK
+
+config AD7175_INTERNAL_CLOCK
+	bool "Internal RC clock"
+
+config AD7175_INTERNAL_CLOCK_OUTPUT
+	bool "Internal RC clock and output it on GPIO"
+
+config AD7175_EXTERNAL_CLOCK
+	bool "External clock input"
+
+config AD7175_EXTERNAL_CRYSTAL
+	bool "External crystal"
+
+endchoice # AD7175 Clock Selection
+
+config AD7175_POLLING
+	bool "enable AD7175 polling method instead of interrupt driven"
+	default y
+	---help---
+		Polling ADC result instead of using interrupt, which is useful
+		when SPI bus is shared since AD7175 uses MISO as RDY signal
+		interrupt pin thus requires CS pulled all the time.
+
+endif # ADC_AD7175
+
 endif # ADC
 
 config COMP

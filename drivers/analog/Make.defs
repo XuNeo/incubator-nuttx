@@ -110,6 +110,10 @@ endif
 
 # Include ADC device drivers
 
+ifeq ($(CONFIG_ADC_AD7175),y)
+  CSRCS += ad7175.c
+endif
+
 ifeq ($(CONFIG_ADC_ADS1242),y)
   CSRCS += ads1242.c
 endif
